@@ -1,6 +1,7 @@
-Welcome to the CompFisica wiki!
 # Manila GreenHouse
 
+
+![Home](https://scontent.fbfh2-1.fna.fbcdn.net/v/t35.0-12/24726154_1339467396163778_1831101854_o.png?oh=99856a810a2fb155540b8b49b4a6a6e6&oe=5A26D6B2)
 O projeto Manila GreenHouse é uma estufa para plantas, automatizada e controlavel via interface web. Com ela é possivel acompanhar o desenvolvimento, observar o histórico e as condições da sua planta diretamente do navegador. Além disso, é possivel realizar irrigações e outras funções remotamente.
 
 A organização do projeto é dividida em três partes principais, são elas:
@@ -169,3 +170,72 @@ Nesta seção, cada elemento maior representa a última leitura de cada sensor. 
 Nesta seção, cada elemento da tabela representa informações diferentes referentes a um dia de monitoramento da estufa. O primeiro campo é apenas um registro do número para poder ordenar a tabela. O segundo é referente a data em que foram feitas aquelas leituras. O terceiro e o quarto campo são referentes a temperatura máxima e mínima daquele dia. O quinto campo é referente a média da umidade do solo daquele dia. O sexto e último campo é referente a média da umidade do ar naquele dia. 
 
 ![Histórico](https://scontent.fbfh2-1.fna.fbcdn.net/v/t35.0-12/24623708_1339465039497347_239274119_o.png?oh=0edf2150edaefcb58867b32eb0cfdd4d&oe=5A270E14) 
+
+### XAMPP
+A aplicação web esta em um servidor local criado com o XAMPP. Este [Tutorial](http://webdevacademy.com.br/tutoriais/instalar-configurar-servidor-local/) ensina a configurar seu próprio servidor.
+
+### PHP
+Para fazer o processamento dos dados, e manipular os campos da página utilizamos _php_, como mostra o trecho de código:
+
+
+``` php
+  $servername = "localhost:3306";
+  $username = "root";
+  $password = "root";
+  $db = "estufa";
+  $conn = mysqli_connect($servername, $username, $password, $db);
+  if (!$conn) {
+     die("Connection failed: " . mysqli_connect_error());
+  }
+  $sql = "SELECT max(a1.valor),min(a1.valor),avg(a2.valor),avg(a3.valor), a1.data_leitura from estufa.leitura a1, estufa.leitura a2, estufa.leitura a3  where a1.sensor_id_sensor = 1 and a2.sensor_id_sensor = 2 and a3.sensor_id_sensor = 3 and a1.data_leitura = a2.data_leitura and a1.data_leitura = a3.data_leitura group by a1.data_leitura;";
+  $result =mysqli_query($conn, $sql);
+  $result =mysqli_query($conn, $sql); 
+  if (mysqli_num_rows($result) > 0) {
+    // output data of each row
+    $i = 0;
+    while($row = mysqli_fetch_assoc($result)) {
+       if((intval($i)%2)==0){
+          echo "<tr class=\"odd\">";
+          echo " <td class=\"col-md-2\">". $i."</td>";
+          echo " <td class=\"col-md-2\">". (new DateTime($row["data_leitura"]))->format('Y-m-d')."</td>";
+          echo " <td class=\"col-md-2\">". $row["max(a1.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">". $row["min(a1.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">".$row["avg(a3.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">".$row["avg(a2.valor)"]."</td>";
+          echo "</tr>";
+        }else{
+          echo "<tr class=\"even\">";
+          echo " <td class=\"col-md-2\">". $i."</td>";
+          echo " <td class=\"col-md-2\">". (new DateTime($row["data_leitura"]))->format('Y-m-d')."</td>";
+          echo " <td class=\"col-md-2\">". $row["max(a1.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">". $row["min(a1.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">".$row["avg(a3.valor)"]."</td>";
+          echo " <td class=\"col-md-2\">".$row["avg(a2.valor)"]."</td>";
+          echo "</tr>";
+      	}
+        $i = $i +1;
+	}
+	}
+	else {
+    echo "0 results";
+}
+mysqli_close($conn);
+?>
+```
+
+
+### Bootstrap
+
+Para a estilização da aplicação utilizamos o [_Bootstrap_](https://getbootstrap.com/), que é responsável pela parte de posicionar e redimensionar as grades e o alinhamento das coisas dispostas na página.
+
+
+## Aplicação Java
+
+A aplicação em _Java_ realiza a parte de conexão entre o banco de dados e o Arduino, e também faz a conexão entre a aplicação web e o Arduino. 
+Para a persistência utilizamos o _Java Persistence API_ (ou simplesmente JPA), que é uma API que descreve uma interface comum para frameworks de persistência de dados.
+Para fazer isso primeiro criamos nosso schema:
+
+![schema](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24337579_1339496712827513_584879539_n.png?oh=4af54eee53b97d3299b169a696a7554b&oe=5A26B340)
+
+depois exportamos para o Java e utilizamos o JPA que mapeou todas as entidades do banco para a aplicação.
+
