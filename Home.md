@@ -81,6 +81,10 @@ A caixa foi a base do projeto, todos os componentes físicos estão montados den
 
 ![Caixa de madeira](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24331401_1814559458578747_554673658_n.jpg?oh=2cdcd15b7978f503f2808010622ed99b&oe=5A25E236)
 
+
+
+***
+
 ## Código do Arduino
 
 O código utilizado para realizar as funções da estufa (irrigar, ler valores dos sensores, ligar lampada) foi organizado em funções. As funções são as seguintes:
@@ -154,6 +158,10 @@ void loop(){
 }
 ``` 
 Primeiramente é feito a leitura dos sensores, e atualizadas as informações sobre a planta. Após isso, é verificado se existe alguma entrada vinda do usuário, por exemplo, ligar a lampada. Logo depois é verificado se os valores dos sensores estão mostrando um ambiente benéfico a planta, caso contrário, as medidas necessárias são tomadas (irrigar, ligar luz).
+
+
+
+***
 
 ## Aplicação web
 
@@ -229,6 +237,9 @@ mysqli_close($conn);
 Para a estilização da aplicação utilizamos o [_Bootstrap_](https://getbootstrap.com/), que é responsável pela parte de posicionar e redimensionar as grades e o alinhamento das coisas dispostas na página.
 
 
+***
+
+
 ## Aplicação Java
 
 A aplicação em _Java_ realiza a parte de conexão entre o banco de dados e o Arduino, e também faz a conexão entre a aplicação web e o Arduino. 
@@ -243,29 +254,7 @@ Para a persistência utilizamos o _Java Persistence API_ (ou simplesmente JPA), 
 
 O código das entidades ficou assim: 
 ``` JAVA
-
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
-package Entidade;
-
-import java.io.Serializable;
-import javax.persistence.Basic;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.NamedQueries;
-import javax.persistence.NamedQuery;
-import javax.persistence.Table;
-
-/**
- *
- * @author jaogjao
- */
+...
 @Entity
 @Table(name = "acao")
 @NamedQueries({
@@ -284,51 +273,11 @@ public class Acao implements Serializable {
     public Acao() {
     }
 
-    public Acao(Integer idacao) {
-        this.idacao = idacao;
-    }
-
-    public Integer getIdacao() {
-        return idacao;
-    }
-
-    public void setIdacao(Integer idacao) {
-        this.idacao = idacao;
-    }
-
-    public Integer getAcao() {
-        return acao;
-    }
-
-    public void setAcao(Integer acao) {
-        this.acao = acao;
-    }
-
-    @Override
-    public int hashCode() {
-        int hash = 0;
-        hash += (idacao != null ? idacao.hashCode() : 0);
-        return hash;
-    }
-
-    @Override
-    public boolean equals(Object object) {
-        // TODO: Warning - this method won't work in the case the id fields are not set
-        if (!(object instanceof Acao)) {
-            return false;
-        }
-        Acao other = (Acao) object;
-        if ((this.idacao == null && other.idacao != null) || (this.idacao != null && !this.idacao.equals(other.idacao))) {
-            return false;
-        }
-        return true;
-    }
-
     @Override
     public String toString() {
         return "Entidade.Acao[ idacao=" + idacao + " ]";
     }
-    
+   ... 
 }
 ``` 
 
@@ -339,12 +288,7 @@ public class Acao implements Serializable {
 O código em java da classe _DAOGenerico_ ficou assim:
 
 ``` JAVA
-
-package daos;
-
-import java.util.List;
-import javax.persistence.EntityManager;
-import javax.persistence.Persistence;
+...
 
 public class DAOGenerico<T> {
 
@@ -373,18 +317,80 @@ public class DAOGenerico<T> {
         em.getTransaction().commit();
     }
 
-    public T obter(Long id) {
-        return (T) em.find(clazz, id);
-    }
-
-    public T obter(Integer id) {
-        return (T) em.find(clazz, id);
-    }
-
-    public List<T> list() {
-        return em.createQuery("SELECT e FROM " + clazz.getSimpleName() + " e").getResultList();
-    }
+   ...
 }
 
+
+```
+
+* Por fim foi feita a ligação entre a aplicação e o Arduino, com a classe _AcessaArduino_: 
+
+![Acessa](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24581074_1339510622826122_1636073521_n.png?oh=669d2e19039f37e49cfefb3626b1d030&oe=5A26DFFE)
+
+O código da classe _AcessaArduino_ ficou assim: 
+
+``` JAVA
+...
+public class AcessaArduino extends Observable implements SerialPortEventListener {
+
+    private String portaSelecionada;
+    private String tempString = "";
+    SerialPort serialPort;
+    /**
+     * The port we're normally going to use.
+     */
+    private static final String PORT_NAMES[] = {
+        // Mac OS X
+        "serial-A9007UX1",
+        //linux
+        "/dev/tty/usb", "/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyUSB2", "/dev/ttyACM0", "/dev/ttyACM1",
+        "/dev/ttyACM2", "/dev/ttyACM3", "/dev/ttyACM4", "/dev/ttyACM5", "/dev/ttyACM6",
+        // windows
+        "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "COM10", "COM11", "COM12", "COM13"
+    };
+    /**
+     * Buffered input stream from the port
+     */
+    private BufferedReader input;
+    /**
+     * The output stream to the port
+     */
+    private OutputStream output;
+    /**
+     * Milliseconds to block while waiting for port open
+     */
+    private static final int TIME_OUT = 2000;
+    /**
+     * Default bits per second for COM port.
+     */
+    private static final int DATA_RATE = 9600;
+
+  
+    public String getDadosArduino() {
+        return tempString;
+    }
+
+    public void setDataToArduino(SerialPort portaDeComunicacao, String valor) {
+        try {
+            output.write(valor.getBytes());
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+   ...
+
+}
+
+
+
+```
+
+
+* O sistema fica executando esperando para receber ou enviar dados, sejam eles do banco para o Arduino ou da Aplicação WEB para o arduino:
+``` JAVA
+public static void main(String[] args) {
+    System.out.println("Só chora manu, se nao tiver até amanha de tarde");
+}
 
 ```
