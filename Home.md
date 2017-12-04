@@ -233,9 +233,158 @@ Para a estilização da aplicação utilizamos o [_Bootstrap_](https://getbootst
 
 A aplicação em _Java_ realiza a parte de conexão entre o banco de dados e o Arduino, e também faz a conexão entre a aplicação web e o Arduino. 
 Para a persistência utilizamos o _Java Persistence API_ (ou simplesmente JPA), que é uma API que descreve uma interface comum para frameworks de persistência de dados.
-Para fazer isso primeiro criamos nosso schema:
+* Para fazer isso primeiro criamos nosso schema:
 
 ![schema](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24337579_1339496712827513_584879539_n.png?oh=4af54eee53b97d3299b169a696a7554b&oe=5A26B340)
 
-depois exportamos para o Java e utilizamos o JPA que mapeou todas as entidades do banco para a aplicação.
+* Depois disso exportamos o schema para o Java e utilizamos o JPA, foi a API que mapeou todas as entidades do banco para a aplicação no pacote _Entidades_:
 
+![Entidades](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24581088_1339499539493897_590675750_n.png?oh=d281942ca59b7f0e1cfa04bd0761235f&oe=5A26AFCD)
+
+O código das entidades ficou assim: 
+``` JAVA
+
+/*
+ * To change this license header, choose License Headers in Project Properties.
+ * To change this template file, choose Tools | Templates
+ * and open the template in the editor.
+ */
+package Entidade;
+
+import java.io.Serializable;
+import javax.persistence.Basic;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.NamedQueries;
+import javax.persistence.NamedQuery;
+import javax.persistence.Table;
+
+/**
+ *
+ * @author jaogjao
+ */
+@Entity
+@Table(name = "acao")
+@NamedQueries({
+    @NamedQuery(name = "Acao.findAll", query = "SELECT a FROM Acao a")})
+public class Acao implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Basic(optional = false)
+    @Column(name = "idacao")
+    private Integer idacao;
+    @Column(name = "acao")
+    private Integer acao;
+
+    public Acao() {
+    }
+
+    public Acao(Integer idacao) {
+        this.idacao = idacao;
+    }
+
+    public Integer getIdacao() {
+        return idacao;
+    }
+
+    public void setIdacao(Integer idacao) {
+        this.idacao = idacao;
+    }
+
+    public Integer getAcao() {
+        return acao;
+    }
+
+    public void setAcao(Integer acao) {
+        this.acao = acao;
+    }
+
+    @Override
+    public int hashCode() {
+        int hash = 0;
+        hash += (idacao != null ? idacao.hashCode() : 0);
+        return hash;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        // TODO: Warning - this method won't work in the case the id fields are not set
+        if (!(object instanceof Acao)) {
+            return false;
+        }
+        Acao other = (Acao) object;
+        if ((this.idacao == null && other.idacao != null) || (this.idacao != null && !this.idacao.equals(other.idacao))) {
+            return false;
+        }
+        return true;
+    }
+
+    @Override
+    public String toString() {
+        return "Entidade.Acao[ idacao=" + idacao + " ]";
+    }
+    
+}
+``` 
+
+* Depois disso, criamos os DAOs (Data Acces Object), para fazer a persistência das entidades que tinham sido geradas. Foi criado uma classe DAOGenerico e uma classe específica para cada entidade:
+
+![DAOs](https://scontent.fbfh2-1.fna.fbcdn.net/v/t34.0-12/24726922_1339499542827230_1869732202_n.png?oh=18bf58cc5965b4a5d8a5e3ce13935ab0&oe=5A270175) 
+
+O código em java da classe _DAOGenerico_ ficou assim:
+
+``` JAVA
+
+package daos;
+
+import java.util.List;
+import javax.persistence.EntityManager;
+import javax.persistence.Persistence;
+
+public class DAOGenerico<T> {
+
+    public static EntityManager em = Persistence.createEntityManagerFactory("UP").createEntityManager();
+    private Class clazz;
+
+    public DAOGenerico(Class clazz) {
+        this.clazz = clazz;
+    }
+
+    public void inserir(T e) {
+        em.getTransaction().begin();
+        em.persist(e);
+        em.getTransaction().commit();
+    }
+
+    public void atualizar(T e) {
+        em.getTransaction().begin();
+        em.merge(e);
+        em.getTransaction().commit();
+    }
+
+    public void remover(T e) {
+        em.getTransaction().begin();
+        em.remove(e);
+        em.getTransaction().commit();
+    }
+
+    public T obter(Long id) {
+        return (T) em.find(clazz, id);
+    }
+
+    public T obter(Integer id) {
+        return (T) em.find(clazz, id);
+    }
+
+    public List<T> list() {
+        return em.createQuery("SELECT e FROM " + clazz.getSimpleName() + " e").getResultList();
+    }
+}
+
+
+```
